@@ -1,0 +1,13 @@
+name: unknown
+description: "Fallback template when no specific template matches"
+max_duration_sec: 20
+steps:
+  - id: workload_up
+    tool: prometheus_query
+    query: 'up{job="synthetic-app"}'
+    timeout: 5
+
+  - id: total_requests
+    tool: prometheus_query
+    query: 'sum(rate(http_requests_total[1m]))'
+    timeout: 5

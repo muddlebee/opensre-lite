@@ -1,0 +1,23 @@
+name: error_rate_high
+description: "High error rate — check request rate, latency, and service health"
+max_duration_sec: 20
+steps:
+  - id: error_rate
+    tool: prometheus_query
+    query: 'sum(rate(http_requests_total{status=~"5.."}[1m]))'
+    timeout: 5
+
+  - id: total_requests
+    tool: prometheus_query
+    query: 'sum(rate(http_requests_total[1m]))'
+    timeout: 5
+
+  - id: latency_p99
+    tool: prometheus_query
+    query: 'histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))'
+    timeout: 5
+
+  - id: workload_up
+    tool: prometheus_query
+    query: 'up{job="synthetic-app"}'
+    timeout: 5

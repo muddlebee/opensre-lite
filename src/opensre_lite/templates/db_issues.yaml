@@ -1,0 +1,22 @@
+name: db_issues
+description: "Database issues — check connections, replication lag, and slow queries"
+max_duration_sec: 20
+steps:
+  - id: connection_count
+    tool: prometheus_query
+    query: 'pg_stat_activity_count'
+    optional: true
+    timeout: 5
+
+  - id: replication_lag
+    tool: prometheus_query
+    query: 'pg_stat_replication_lag_seconds'
+    optional: true
+    timeout: 5
+
+  - id: slow_queries
+    tool: loki_logs
+    args:
+      query: '{job="postgres"} |~ "duration|slow query|statement timeout"'
+      limit: 10
+    timeout: 5

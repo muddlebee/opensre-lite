@@ -1,0 +1,21 @@
+name: disk_full
+description: "Disk or storage full — check log rotation, temp files, and growth trends"
+max_duration_sec: 20
+steps:
+  - id: disk_usage
+    tool: prometheus_query
+    query: '100 - (node_filesystem_avail_bytes / node_filesystem_size_bytes * 100)'
+    timeout: 5
+
+  - id: log_volume
+    tool: prometheus_query
+    query: 'sum(rate(loki_ingester_streams_created_total[5m]))'
+    optional: true
+    timeout: 5
+
+  - id: recent_logs
+    tool: loki_logs
+    args:
+      query: '{job="app"} |~ "disk|space|full|No space left"'
+      limit: 10
+    timeout: 5

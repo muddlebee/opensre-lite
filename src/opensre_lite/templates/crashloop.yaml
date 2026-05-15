@@ -1,0 +1,18 @@
+name: crashloop
+description: "Container crashloop — check service health and error rate"
+max_duration_sec: 20
+steps:
+  - id: workload_up
+    tool: prometheus_query
+    query: 'up{job="synthetic-app"}'
+    timeout: 5
+
+  - id: error_rate
+    tool: prometheus_query
+    query: 'sum(rate(http_requests_total{status=~"5.."}[1m]))'
+    timeout: 5
+
+  - id: restart_rate
+    tool: prometheus_query
+    query: 'sum(rate(http_requests_total{status=~"5.."}[1m]))'
+    timeout: 5

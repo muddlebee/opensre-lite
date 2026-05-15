@@ -1,0 +1,15 @@
+{
+  "title": "[db] Replication Lag High",
+  "state": "alerting",
+  "alert_source": "prometheus",
+  "commonLabels": {
+    "alertname": "ReplicationLagHigh",
+    "severity": "warning",
+    "pipeline_name": "postgres-primary",
+    "pod_name": "postgres-0"
+  },
+  "commonAnnotations": {
+    "summary": "Replication lag is above 30s",
+    "description": "Replica is 45 seconds behind primary"
+  }
+}

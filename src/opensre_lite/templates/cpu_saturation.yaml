@@ -1,0 +1,19 @@
+name: cpu_saturation
+description: "High CPU usage — check processes, saturation, and recent deploys"
+max_duration_sec: 20
+steps:
+  - id: cpu_usage
+    tool: prometheus_query
+    query: '100 - avg(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100'
+    timeout: 5
+
+  - id: load_average
+    tool: prometheus_query
+    query: 'node_load1'
+    timeout: 5
+
+  - id: recent_deploy
+    tool: docker_events
+    args:
+      since: "30m"
+    timeout: 5

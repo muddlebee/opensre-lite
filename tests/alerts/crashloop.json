@@ -1,0 +1,15 @@
+{
+  "title": "[app] CrashLoopBackOff",
+  "state": "alerting",
+  "alert_source": "kubernetes",
+  "commonLabels": {
+    "alertname": "CrashLoopBackOff",
+    "severity": "high",
+    "pipeline_name": "payment-service",
+    "pod_name": "payment-service-7d9c4b8f5-x2k9m"
+  },
+  "commonAnnotations": {
+    "summary": "Container is in CrashLoopBackOff",
+    "description": "Container restarted 5 times in 10 minutes"
+  }
+}

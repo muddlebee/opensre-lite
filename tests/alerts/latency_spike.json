@@ -1,0 +1,15 @@
+{
+  "title": "[app] High P99 Latency",
+  "state": "alerting",
+  "alert_source": "prometheus",
+  "commonLabels": {
+    "alertname": "HighP99Latency",
+    "severity": "critical",
+    "pipeline_name": "api-gateway",
+    "pod_name": "api-gateway-7d9c4b8f5-x2k9m"
+  },
+  "commonAnnotations": {
+    "summary": "P99 latency is above 500ms for api-gateway",
+    "description": "Latency spiked to 890ms at 14:32 UTC"
+  }
+}

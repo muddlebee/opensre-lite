@@ -1,0 +1,68 @@
+services:
+  opensre-lite:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile
+    environment:
+      - PROMETHEUS_URL=http://prometheus:9090
+      - LOKI_URL=http://loki:3100
+      - OPENSRE_LITE_STATIC=1
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ../tests/alerts:/alerts:ro
+      - ../tests/reports:/reports
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - prometheus
+      - loki
+    command: ["--verbose", "investigate", "/alerts/latency_spike.json", "--output", "/reports/report.md"]
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+
+  loki:
+    image: grafana/loki:2.9.8
+    volumes:
+      - ./infra/loki-config.yml:/etc/loki/local-config.yaml:ro
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+
+  workload:
+    build:
+      context: ../tests/workload
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      - FAULT_MODE=latency
+      - FAULT_RATE=0.3
+
+  # Optional: Ollama for local LLM synthesis. Start separately with:
+  #   docker compose up ollama -d
+  # Then run investigations with LLM_PROVIDER=ollama
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    profiles: ["llm"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        sleep 5
+        ollama pull llama3.2 || true
+        wait
+
+volumes:
+  ollama-data:

@@ -1,0 +1,15 @@
+{
+  "title": "[app] Pipeline Error in Logs",
+  "state": "alerting",
+  "alert_source": "prometheus",
+  "commonLabels": {
+    "alertname": "PipelineErrorInLogs",
+    "severity": "critical",
+    "pipeline_name": "tracer-test",
+    "pod_name": "etl-transform-error-abc123"
+  },
+  "commonAnnotations": {
+    "summary": "PIPELINE_ERROR: Schema validation failed",
+    "description": "Missing fields ['customer_id'] in record 0"
+  }
+}

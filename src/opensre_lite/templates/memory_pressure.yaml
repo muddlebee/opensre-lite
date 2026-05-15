@@ -1,0 +1,24 @@
+name: memory_pressure
+description: "High memory usage — check OOM events, leaks, and limits"
+max_duration_sec: 20
+steps:
+  - id: memory_usage
+    tool: prometheus_query
+    query: '100 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100)'
+    timeout: 5
+
+  - id: oom_events
+    tool: loki_logs
+    args:
+      query: '{job="app"} |~ "Out of memory|OOMKilled|killed process"'
+      limit: 10
+    timeout: 5
+
+  - id: container_restarts
+    tool: docker_events
+    args:
+      since: "30m"
+      filters:
+        event: "die"
+        type: "container"
+    timeout: 5
