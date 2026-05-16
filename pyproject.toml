@@ -16,6 +16,8 @@ dependencies = [
     "click>=8.0",
     "jinja2>=3.0",
     "networkx>=3.0",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
 ]
 
 [project.optional-dependencies]

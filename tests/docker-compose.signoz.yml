@@ -1,0 +1,101 @@
+services:
+  # ─── SigNoz Core ─────────────────────────────────────────────────────────
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.1.2-alpine
+    container_name: signoz-clickhouse
+    ports:
+      - "9000:9000"
+      - "8123:8123"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    environment:
+      - CLICKHOUSE_DB=signoz_metrics
+      - CLICKHOUSE_USER=admin
+      - CLICKHOUSE_PASSWORD=admin
+
+  signoz:
+    image: signoz/signoz:latest
+    container_name: signoz
+    ports:
+      - "3301:3301"   # SigNoz UI
+    environment:
+      - SIGNOZ_CLICKHOUSE_HOST=clickhouse
+      - SIGNOZ_CLICKHOUSE_PORT=9000
+      - SIGNOZ_CLICKHOUSE_USER=admin
+      - SIGNOZ_CLICKHOUSE_PASSWORD=admin
+    depends_on:
+      - clickhouse
+
+  otel-collector:
+    image: signoz/signoz-otel-collector:latest
+    container_name: signoz-otel-collector
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+    environment:
+      - OTEL_COLLECTOR_OTLP_ENABLED=true
+      - SIGNOZ_CLICKHOUSE_HOST=clickhouse
+      - SIGNOZ_CLICKHOUSE_PORT=9000
+      - SIGNOZ_CLICKHOUSE_USER=admin
+      - SIGNOZ_CLICKHOUSE_PASSWORD=admin
+    depends_on:
+      - clickhouse
+
+  # ─── OpenSRE Webhook + Knowledge ────────────────────────────────────────
+  opensre:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile
+    container_name: opensre
+    environment:
+      - SIGNOZ_URL=http://signoz:3301
+      - SIGNOZ_API_KEY=
+      - OPENSRE_DB=/data/opensre.db
+      - OPENSRE_LITE_STATIC=0
+      - LLM_PROVIDER=ollama
+      - OLLAMA_HOST=http://ollama:11434
+      - HOST=0.0.0.0
+      - PORT=8000
+    volumes:
+      - opensre-data:/data
+      - ../tests/alerts:/alerts:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - signoz
+    command: ["python", "-m", "opensre_lite.webhook"]
+
+  # ─── Ollama (optional, for LLM synthesis) ───────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    profiles: ["llm"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        sleep 5
+        ollama pull llama3.2 || true
+        wait
+
+  # ─── Demo Workload (sends telemetry to SigNoz) ──────────────────────────
+  hotrod:
+    image: jaegertracing/example-hotrod:latest
+    container_name: hotrod
+    ports:
+      - "8080:8080"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=hotrod,deployment.environment=demo
+    depends_on:
+      - otel-collector
+    command: ["all", "-m", "prometheus"]
+
+volumes:
+  clickhouse-data:
+  opensre-data:
+  ollama-data:
