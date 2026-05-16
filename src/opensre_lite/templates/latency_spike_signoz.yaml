@@ -1,0 +1,46 @@
+name: latency_spike_signoz
+description: "High latency in SigNoz-monitored service — use SigNoz unified telemetry"
+max_duration_sec: 20
+steps:
+  - id: latency_p99
+    tool: signoz_metrics
+    query: 'payment_latency_p99'
+    timeout: 5
+
+  - id: error_rate
+    tool: signoz_metrics
+    query: 'payment_errors_total'
+    timeout: 5
+
+  - id: request_rate
+    tool: signoz_metrics
+    query: 'payment_requests_total'
+    timeout: 5
+
+  - id: slow_traces
+    tool: signoz_traces
+    args:
+      service: "{{ labels.service_name or 'payment-service' }}"
+      min_duration_ms: 500
+      limit: 10
+      time_range: "15m"
+    depends_on: [latency_p99]
+    if: "latency_p99.value > 500"
+    timeout: 5
+
+  - id: error_logs
+    tool: signoz_logs
+    args:
+      service: "{{ labels.service_name or 'payment-service' }}"
+      level: "ERROR"
+      limit: 20
+      time_range: "15m"
+    depends_on: [error_rate]
+    if: "error_rate.value > 0.01"
+    timeout: 5
+
+  - id: db_connections
+    tool: signoz_metrics
+    query: 'pg_stat_activity_count'
+    depends_on: [slow_traces, error_logs]
+    timeout: 5
