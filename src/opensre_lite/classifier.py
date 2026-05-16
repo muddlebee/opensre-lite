@@ -14,7 +14,9 @@ logger = logging.getLogger(__name__)
 # Heuristic rules: list of (pattern_dict, template_name)
 # Patterns match against alert labels/annotations. First match wins.
 _RULES: list[tuple[dict[str, str], str]] = [
-    # Latency
+    # Latency (source-specific overrides first)
+    ({"alertname": r"(?i)latency|p99|p95|duration|slow", "source": r"(?i)signoz"}, "latency_spike_signoz"),
+    ({"summary": r"(?i)latency|p99|p95|duration|slow|response.time", "source": r"(?i)signoz"}, "latency_spike_signoz"),
     ({"alertname": r"(?i)latency|p99|p95|duration|slow"}, "latency_spike"),
     ({"summary": r"(?i)latency|p99|p95|duration|slow|response.time"}, "latency_spike"),
     # Error rate

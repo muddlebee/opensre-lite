@@ -1,0 +1,15 @@
+{
+  "title": "[SigNoz] Payment Service High Latency",
+  "state": "alerting",
+  "alert_source": "signoz",
+  "commonLabels": {
+    "alertname": "PaymentServiceHighLatency",
+    "severity": "critical",
+    "service_name": "payment-service",
+    "namespace": "production"
+  },
+  "commonAnnotations": {
+    "summary": "p99 latency > 500ms for payment-service",
+    "description": "Latency degraded to 890ms at 14:32 UTC"
+  }
+}
